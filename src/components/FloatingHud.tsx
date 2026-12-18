@@ -36,6 +36,8 @@ export function FloatingHud() {
   const ambienceMuted = useWorldStore((s) => s.ambienceMuted);
   const sfxMuted = useWorldStore((s) => s.sfxMuted);
   const activeDistrict = useWorldStore((s) => s.activeDistrict);
+  const selectedLocationId = useWorldStore((s) => s.selectedLocationId);
+  const previewProjectSlug = useWorldStore((s) => s.previewProjectSlug);
   const journey = useWorldStore((s) => s.journey);
   const menuOpen = useWorldStore((s) => s.menuOpen);
   const miniMapOpen = useWorldStore((s) => s.miniMapOpen);
@@ -63,6 +65,18 @@ export function FloatingHud() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [soundMenuOpen, setSoundMenuOpen] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);
+  const [manualDockTab, setManualDockTab] = useState<'Home' | 'Projects'>('Home');
+
+  const activeDockTab = (() => {
+    if (journey.active) return 'Journey';
+    if (selectedLocationId === 'my-home') return 'About';
+    if (selectedLocationId === 'theem-college') return 'Education';
+    if (selectedLocationId === 'computer-lab') return 'Skills';
+    if (selectedLocationId === 'contact-tower') return 'Contact';
+    if (previewProjectSlug || selectedLocationId?.startsWith('building-')) return 'Projects';
+    if (manualDockTab === 'Projects' && activeDistrict === 'tech-city') return 'Projects';
+    return 'Home';
+  })();
 
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -102,6 +116,7 @@ export function FloatingHud() {
           type="button"
           onClick={() => {
             soundEngine.playUiClick();
+            setManualDockTab('Home');
             resetCamera();
             discoverSecret('logo-home');
           }}
@@ -220,36 +235,78 @@ export function FloatingHud() {
         >
           <div className={`${surfaceClass} custom-scroll flex max-w-[96vw] items-center gap-0.5 overflow-x-auto rounded-full px-1.5 py-1 sm:gap-1 sm:px-2 sm:py-1.5`}>
             {[
-              { label: 'Home', action: () => resetCamera() },
-              { label: 'About', action: () => selectLocation('my-home') },
-              { label: 'Education', action: () => selectLocation('theem-college') },
-              { label: 'Skills', action: () => selectLocation('computer-lab') },
-              { label: 'Projects', action: () => focusDistrict('tech-city') },
               {
-                label: 'Journey',
-                highlight: true,
-                action: () => startJourney(),
+                label: 'Home' as const,
+                action: () => {
+                  setManualDockTab('Home');
+                  resetCamera();
+                },
               },
-              { label: 'Contact', action: () => selectLocation('contact-tower') },
-            ].map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                onClick={() => {
-                  soundEngine.playUiClick();
-                  item.action();
-                }}
-                className={`min-h-[34px] shrink-0 whitespace-nowrap rounded-full px-1.5 py-1 text-[10px] font-semibold transition sm:min-h-[38px] sm:px-3 sm:py-1.5 sm:text-xs ${
-                  item.highlight
-                    ? 'bg-[#477CF6] text-white shadow-sm hover:bg-[#356ae4]'
-                    : isNight
-                      ? 'text-[#FFFDF5] hover:bg-white/10'
-                      : 'text-[#202B35] hover:bg-[#202B35]/8'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+              {
+                label: 'About' as const,
+                action: () => {
+                  setManualDockTab('Home');
+                  selectLocation('my-home');
+                },
+              },
+              {
+                label: 'Education' as const,
+                action: () => {
+                  setManualDockTab('Home');
+                  selectLocation('theem-college');
+                },
+              },
+              {
+                label: 'Skills' as const,
+                action: () => {
+                  setManualDockTab('Home');
+                  selectLocation('computer-lab');
+                },
+              },
+              {
+                label: 'Projects' as const,
+                action: () => {
+                  setManualDockTab('Projects');
+                  focusDistrict('tech-city');
+                },
+              },
+              {
+                label: 'Journey' as const,
+                action: () => {
+                  setManualDockTab('Home');
+                  startJourney();
+                },
+              },
+              {
+                label: 'Contact' as const,
+                action: () => {
+                  setManualDockTab('Home');
+                  selectLocation('contact-tower');
+                },
+              },
+            ].map((item) => {
+              const isActive = activeDockTab === item.label;
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playUiClick();
+                    item.action();
+                  }}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`min-h-[34px] shrink-0 whitespace-nowrap rounded-full px-1.5 py-1 text-[10px] font-semibold transition sm:min-h-[38px] sm:px-3 sm:py-1.5 sm:text-xs ${
+                    isActive
+                      ? 'bg-[#477CF6] text-white shadow-sm hover:bg-[#356ae4]'
+                      : isNight
+                        ? 'text-[#FFFDF5] hover:bg-white/10'
+                        : 'text-[#202B35] hover:bg-[#202B35]/8'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         </nav>
       )}
